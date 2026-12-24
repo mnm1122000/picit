@@ -1,0 +1,1 @@
+{ "name": "picit", "private": true, "type": "module", "scripts": { "test": "node tools/test-engine.js" } }

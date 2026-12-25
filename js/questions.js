@@ -1,8 +1,9 @@
 // PICIT! — question bank. The Malaysian categories are in questions-my.js, extra world and fun ones in questions-world.js.
 // See cat.js for the format.
-import { C } from './cat.js';
-import { MY } from './questions-my.js';
-import { WORLD } from './questions-world.js';
+import { C } from './cat.js?v=3';
+import { MY } from './questions-my.js?v=3';
+import { WORLD } from './questions-world.js?v=3';
+import { SANTAI } from './questions-santai.js?v=3';
 
 const BASE = [
 C('makan', 'Makan', 'my', 'Malaysian food', 'Nasi, laksa, kuih and drinks from every state. Never play this one hungry.', `
@@ -228,7 +229,7 @@ The Malaysian hero Keluang Man is based on which animal?|A fruit bat (flying fox
 ];
 
 export const GROUPS = { my: 'Malaysia', world: 'World', fun: 'Fun' };
-export const CATS = [...BASE, ...MY, ...WORLD].sort((a, b) => Object.keys(GROUPS).indexOf(a.group) - Object.keys(GROUPS).indexOf(b.group));
+export const CATS = [...SANTAI, ...BASE, ...MY, ...WORLD].sort((a, b) => Object.keys(GROUPS).indexOf(a.group) - Object.keys(GROUPS).indexOf(b.group));
 export const catById = (id) => CATS.find((c) => c.id === id);
 
 // Agak-agak: everyone types a number, the closest wins.
@@ -265,6 +266,15 @@ export const NUMBERS = [
 ['In which year did the first Malaysian go to space?', 2007, ''],
 ['How many floors does each Petronas Twin Tower have above ground?', 88, 'floors'],
 ['In which year did Penang Bridge open?', 1985, ''],
+['In which year did the first Myvi come out?', 2005, ''],
+['In which year did TV3 start?', 1984, ''],
+['In which year did Astro start?', 1996, ''],
+['How many islands does Langkawi have, by the usual count?', 99, 'islands'],
+['In which year did the first McDonald\'s in Malaysia open?', 1982, ''],
+['In which year did Grab start, as MyTeksi?', 2012, ''],
+['How many seats are there in the Dewan Rakyat?', 222, 'seats'],
+['In which year was Siti Nurhaliza born?', 1979, ''],
+['How long is the second Penang bridge, in kilometres?', 24, 'km'],
 ].map(([q, a, unit], i) => ({ id: 'n' + i, q, a, unit }));
 
 // The last question: everyone bets on the category, then writes an answer.
@@ -292,4 +302,11 @@ export const FINALS = [
 ['Malay Words', 'Borrowed by the whole world.', 'Which ape has an English name that means "person of the forest" in Malay?|Orang utan'],
 ['Malaysian Cities', 'Named after a tree.', 'Which state capital shares its name with a tree whose poisonous sap was used on blowpipe darts?|Ipoh'],
 ['Kedai Kopi', 'Beans and geography.', 'Which type of coffee bean, rare elsewhere, is grown the most in Malaysia?|Liberica'],
+['Nasi Lemak', 'The smell in the morning.', 'Which leaf is cooked with the rice to make nasi lemak smell so good?|Pandan'],
+['Adik-Beradik', 'The most famous twins in the country.', 'Who is older, Upin or Ipin?|Upin'],
+['Penyanyi', 'A nickname from her fans.', 'Which singer do Malaysians call "Tok Ti"?|Siti Nurhaliza'],
+['Dalam Dompet', 'Look at your money. No, not now.', 'Which bird is on the back of the RM5 note?|The rhinoceros hornbill (burung kenyalang)'],
+['Raja Buah', 'The smell of money.', 'The town of Raub is famous for Musang King durians. Which state is it in?|Pahang'],
+['Rumah Kampung', 'How our grandparents built.', 'What do traditional kampung houses stand on, to stay dry and cool?|Stilts (tiang)'],
+['Lebuh Raya', 'You have seen it a thousand times.', 'What is the background colour of the big direction signs on Malaysian expressways?|Green'],
 ].map(([cat, about, l], i) => { const [q, a] = l.split('|'); return { id: 'f' + i, cat, about, q, a }; });

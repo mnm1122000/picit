@@ -1,11 +1,12 @@
 // PICIT! — app: networking, clock matching, host loop and screens. Rules live in engine.js, questions in questions.js.
-import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=2';
-import { CATS, GROUPS, catById } from './questions.js';
-import { record, unpack, validClip, REC_MS } from './voice.js?v=2';
+import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=3';
+import { CATS, GROUPS, catById } from './questions.js?v=3';
+import { NOTES } from './notes.js?v=3';
+import { record, unpack, validClip, REC_MS } from './voice.js?v=3';
 import * as net from './net.js?v=3';
-import { sfx, vibrate, TONES } from './sfx.js?v=2';
-import { openCrop } from './crop.js?v=2';
-import { think } from './bots.js?v=2';
+import { sfx, vibrate, TONES } from './sfx.js?v=3';
+import { openCrop } from './crop.js?v=3';
+import { think } from './bots.js?v=3';
 
 // ======================================================================
 // utils
@@ -266,7 +267,7 @@ let saveTimer = null;
 function saveHost() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    if (App.game) store.set('used', App.game.s.used.slice(-700));
+    if (App.game) store.set('used', App.game.s.used.slice(-5000));
     if (App.game) store.set('host', { code: App.code, me: App.me, hostKeys: App.hostKeys, pubs: App.pubs, state: App.game.s, broker: App.bus ? App.bus.brokerIdx : 0, savedAt: Date.now() });
   }, 300);
 }
@@ -578,6 +579,7 @@ function rLobby(v) {
   fill('sets', [
     line('Play', chips('teams', TEAMS_N.map((x) => [x, x ? x + ' teams' : 'Solo']))),
     m === 'buzz' ? '' : line('Categories', `<button class="btn sm" data-act="cats">${ico('list')}${host ? 'Choose' : 'See them all'}</button>`, catLine(s, m)),
+    m === 'buzz' ? '' : line('Surprise categories', chips('mix', [['my', 'Mostly Malaysia'], ['all', 'A mix of everything']])),
     m === 'rapid' ? line('First to', chips('goal', GOALS.map((x) => [x, x + ' right']))) : '',
     m === 'buzz' ? '' : line('Buzzers open', chips('opens', [['any', 'Right away'], ['host', 'When I say']]), s.opens === 'any' ? 'Interrupt the host if you dare.' : 'The host finishes reading, then opens them. Press too early and yours opens later.'),
     m === 'buzz' ? '' : line('Question on phones', chips('showQ', [[false, 'Hidden'], [true, 'Shown']]), s.showQ ? 'Everyone can read along until someone presses.' : 'Players have to listen to the host.'),
@@ -596,7 +598,7 @@ function rIntro(v) {
   fill('bar', barHTML(v, `Round ${v.round.no}`, `of ${v.round.of}`));
   const pk = v.picker && t === 'board' ? `<p class="picker">${avHTML(v.picker)}<span><b>${esc(nameOf(v.picker))}</b> ${v.picker === App.me ? 'pick' : 'picks'} first${v.round.no > 1 ? ', from last place' : ''}</span></p>` : '';
   fill('mid', `<h1 class="huge">${roundName(v)}</h1>${{
-    board: () => `<p>${v.round.mult > 1 ? 'Everything is worth double. Two TIKAM tabs are hiding here.' : 'Somewhere on this board hides one TIKAM tab.'}</p><ul class="cats">${v.board.cats.map((c, i) => `<li><span><b>${esc(c.name)}</b><small>${esc(c.about || c.hint)}</small></span>${v.isHost ? `<button class="btn sm" data-act="swapSheet" data-c="${i}">${ico('shuffle')}Swap</button>` : ''}</li>`).join('')}</ul>${pk}`,
+    board: () => `<p>${v.round.mult > 1 ? 'Everything is worth double. Two TIKAM tabs are hiding here.' : 'Somewhere on this board hides one TIKAM tab.'}</p><ul class="cats">${v.board.cats.map((c, i) => `<li><span><b>${esc(c.name)}</b><small>${esc((v.isHost && NOTES[c.id]?.say) || c.about || c.hint)}</small></span>${v.isHost ? `<div class="two"><button class="btn sm" data-act="catQs" data-id="${c.id}">${ico('list')}Questions</button><button class="btn sm" data-act="swapSheet" data-c="${i}">${ico('shuffle')}Swap</button></div>` : ''}</li>`).join('')}</ul>${v.isHost ? '<p class="small">Read these out, so everyone knows what is coming. Questions opens the full list with answers.</p>' : ''}${pk}`,
     guess: () => `<p>No buzzers. The answer is a number, and everybody types one. Closest gets 300, spot on gets 600.</p><p>${v.guess.of > 1 ? v.guess.of + ' questions' : 'One question'}.</p>`,
     final: () => `<p>The category is</p><h2 class="fcat">${esc(v.fin.cat)}</h2><p><b>${esc(v.fin.about)}</b></p>${v.isHost ? `<button class="btn sm" data-act="swap" data-c="0">${ico('shuffle')}Another category</button>` : ''}<p>Bet in secret, write one answer. You can bet everything you have, and if you have less than 500 you can still bet 500.</p>`,
   }[t]()}`);
@@ -777,7 +779,7 @@ function rOver(v) {
 // sheets
 // ======================================================================
 function sheet(html, keep = false) { const m = $('#modal'); if (keep && m.classList.contains('on')) { const s = $('.sheet', m), y = s.scrollTop; s.innerHTML = html; s.scrollTop = y; return; } m.innerHTML = `<div class="sheet" role="dialog">${html}</div>`; m.classList.add('on'); }
-function closeSheet() { const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; App.confirm = null; }
+function closeSheet() { const m = $('#modal'); if (App.cs) App.cs.open = false; m.classList.remove('on'); m.innerHTML = ''; App.confirm = null; }
 function ask(title, text, yes, fn, no = 'Cancel') { sheet(`<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn grow" data-act="close">${no}</button><button class="btn red grow" data-act="yes">${yes}</button></div>`); App.confirm = fn; }
 const RULES = {
   full: ['Four rounds: Board 1, Agak-Agak, Board 2 at double points, and the Last Tikam.', 'Whoever has the board tears off a tab. Higher numbers are harder questions.', 'The host reads. Touch your phone to buzz. The first finger answers out loud.', 'Right: you win the points and pick next. Wrong, or out of time: you lose them, and everyone else can steal.', 'Hidden TIKAM tabs: only the finder plays, and bets before hearing the question.', 'Agak-Agak: everyone types a number. Closest gets 300, spot on 600.', 'Last place picks first on Board 2, so nobody is ever out of it.', 'Last Tikam: bet in secret on the category, then write one answer. A tie goes to a sudden-death question.'],
@@ -787,7 +789,7 @@ const RULES = {
 };
 function rulesSheet(m) {
   sheet(`<h2>Rules</h2><div class="tabs">${Object.keys(MODES).map((k) => `<button class="${k === m ? 'on' : ''}" data-act="rules" data-m="${k}">${MODES[k].name}</button>`).join('')}</div><p>${MODE_TXT[m][1]}</p><ol>${RULES[m].map((x) => `<li>${x}</li>`).join('')}</ol>
-    <h3>For the host</h3><ul><li>Don't show your screen. The answers are on it.</li><li>Tapped the wrong thing? The arrow at the top takes back your last step.</li><li>Tap a score to correct it.</li><li>When the answer time runs out you have 3 seconds to tap Right. After that it counts as wrong.</li><li>Choose the categories in the lobby, or swap one before the board opens.</li><li>Tired of reading? Menu, Change the host.</li></ul><h3>Always</h3><ul><li>No phones for looking things up.</li><li>The host has the last word.</li></ul><button class="btn primary block" data-act="close">Got it</button>`);
+    <h3>For the host</h3><ul><li>Don't show your screen. The answers are on it.</li><li>Tapped the wrong thing? The arrow at the top takes back your last step.</li><li>Tap a score to correct it.</li><li>When the answer time runs out you have 3 seconds to tap Right. After that it counts as wrong.</li><li>Choose the categories in the lobby, or swap one before the board opens.</li><li>Before each board, read out what the categories are about. Tap Questions to see everything inside.</li><li>Your phone remembers every question it asked, so the next game gets new ones.</li><li>Tired of reading? Menu, Change the host.</li></ul><h3>Always</h3><ul><li>No phones for looking things up.</li><li>The host has the last word.</li></ul><button class="btn primary block" data-act="close">Got it</button>`);
 }
 function menuSheet() {
   const v = App.view, host = !!v?.isHost, room = App.mode === 'host', live = v && !['lobby', 'over'].includes(v.phase);
@@ -807,9 +809,11 @@ function catLine(s, m) {
 const ownCats = () => (App.view?.custom || []).map((c, i) => ({ id: 'own' + i, name: c.name, group: 'own', about: 'Written by the host.', qs: c.qs.map(([q, a], k) => ({ id: `own${i}-${c.name}-${k}`, lv: k + 1, q, a })) }));
 function openCats(mode, c = null) {
   const v = App.view;
-  App.cs = { mode, c, tab: 'my', sel: new Set(v?.settings.cats || []) };
+  App.cs = { open: true, mode, c, tab: 'my', sel: new Set(v?.settings.cats || []) };
   catSheet();
 }
+// how many questions of a category were asked before, in this game or an earlier one
+const askedOf = (c) => { let m = App.view?.asked?.[c.id] || 0, n = 0; for (; m; m >>= 1) n += m & 1; return n; };
 function catSheet(keep = false) {
   const v = App.view, S = App.cs, host = !!v?.isHost, choose = S.mode === 'choose', swap = S.mode === 'swap', own = ownCats();
   const on = swap ? v.board.cats.map((x) => x.id) : [], need = CATS_NEEDED[v.settings.mode], n = S.sel.size, m = v.settings.mode;
@@ -817,19 +821,21 @@ function catSheet(keep = false) {
   const list = S.tab === 'own' ? own : CATS.filter((x) => x.group === S.tab);
   const row = (x) => {
     const sel = choose && x.group === 'own' ? true : !swap && S.sel.has(x.id), used = on.includes(x.id);
-    return `<div class="crow ${sel ? 'on' : ''}"><${choose || swap ? 'button' : 'div'} class="cp" ${choose && x.group !== 'own' ? `data-act="catTog" data-id="${x.id}" aria-pressed="${sel}"` : swap ? `data-act="swapTo" data-id="${x.id}" ${used ? 'disabled' : ''}` : ''}><i class="ck">${sel ? ico('tick') : ''}</i><span><b>${esc(x.name)}</b><small>${used ? 'Already on this board.' : esc(x.about)}</small></span></${choose || swap ? 'button' : 'div'}>${host ? `<button class="btn sm" data-act="catQs" data-id="${x.id}">Questions</button>` : ''}</div>`;
+    return `<div class="crow ${sel ? 'on' : ''}"><${choose || swap ? 'button' : 'div'} class="cp" ${choose && x.group !== 'own' ? `data-act="catTog" data-id="${x.id}" aria-pressed="${sel}"` : swap ? `data-act="swapTo" data-id="${x.id}" ${used ? 'disabled' : ''}` : ''}><i class="ck">${sel ? ico('tick') : ''}</i><span><b>${esc(x.name)}</b><small>${used ? 'Already on this board.' : esc(x.about)}</small>${host && askedOf(x) ? `<small class="seen">${askedOf(x) >= x.qs.length ? 'All asked already' : `${askedOf(x)} of ${x.qs.length} asked already`}</small>` : ''}</span></${choose || swap ? 'button' : 'div'}>${host ? `<button class="btn sm" data-act="catQs" data-id="${x.id}">Questions</button>` : ''}</div>`;
   };
   sheet(`<h2>${swap ? `Instead of ${esc(v.board.cats[S.c].name)}` : 'Categories'}</h2>
     <p>${choose ? (n ? `<b>${n} chosen.</b> ${m === 'rapid' ? (n < need ? `Choose at least ${need}.` : 'Questions come from these only.') : n < need ? `The other ${need - n} will be a surprise.` : n > need ? `This game uses ${need}, drawn from your list.` : 'That fills the whole game.'}` : `Tap the ones you want. ${m === 'rapid' ? '' : `This game uses ${need}. `}Choose none and it is a surprise.`) : swap ? 'Tap the one you want on the board.' : host ? 'Everything in the game, with the questions.' : 'What each one is about. Ticked ones were chosen by the host.'}</p>
+    ${choose && v.asked && Object.keys(v.asked).length ? `<div class="memo"><p>${CATS.reduce((t, x) => t + askedOf(x), 0)} of ${CATS.length * 10} questions were asked already. They won't come back.</p><button class="btn sm" data-act="forget">Start over</button></div>` : ''}
     <div class="tabs">${Object.keys(tabs).map((k) => `<button class="${k === S.tab ? 'on' : ''}" data-act="catTab" data-t="${k}">${tabs[k]}${k === 'own' ? '' : ` ${CATS.filter((x) => x.group === k && S.sel.has(x.id)).length || ''}`}</button>`).join('')}</div>
     <div class="crows">${swap ? `<button class="btn block" data-act="swapTo">${ico('shuffle')}Surprise me</button>` : ''}${list.map(row).join('')}</div>
     <div class="row stick">${choose && n ? '<button class="btn" data-act="catClear">Clear</button>' : ''}<button class="btn primary grow" data-act="close">${swap ? 'Keep it' : 'Done'}</button></div>`, keep);
 }
 function qSheet(id) {
-  const c = catById(id) || ownCats().find((x) => x.id === id), used = new Set(App.game?.s.used || []);
+  const c = catById(id) || ownCats().find((x) => x.id === id), v = App.view, bits = v?.asked?.[id] || 0, on = v?.phase === 'intro' ? v.board?.cats?.find((x) => x.id === id)?.qids || [] : [], from = v?.board && !App.cs?.open, n = NOTES[id];
   if (!c || !App.view?.isHost) return;
-  sheet(`<h2>${esc(c.name)}</h2><p>${esc(c.about)}</p><p class="small">Only you can see this.${App.game ? ' Grey ones were asked already.' : ''}</p>
-    <ul class="qs">${c.qs.map((q) => `<li class="${used.has(q.id) ? 'used' : ''}"><em>${q.lv * 100}</em><span>${esc(q.q)}<b>${esc(q.a)}</b></span></li>`).join('')}</ul><div class="row stick"><button class="btn primary grow" data-act="catBack">Back to the list</button></div>`);
+  sheet(`<h2>${esc(c.name)}</h2><div class="say"><h3>Read this out</h3><p>${esc(n?.say || c.about)}</p>${n ? `<p><b>Example:</b> ${esc(n.eg)}</p>` : ''}</div>
+    <h3>Questions and answers</h3><p class="small">Only you can see these. Don't show your screen.</p>
+    <ul class="qs">${c.qs.map((q, i) => { const u = bits >> i & 1, b = on.includes(q.id); return `<li class="${u ? 'used' : ''}"><em>${q.lv * 100}</em><span>${b ? '<i>On this board</i>' : u ? '<i>Asked already</i>' : ''}${esc(q.q)}<b>${esc(q.a)}</b></span></li>`; }).join('')}</ul><div class="row stick"><button class="btn primary grow" data-act="${from ? 'close' : 'catBack'}">${from ? 'Back to the board' : 'Back to the list'}</button></div>`);
 }
 // ---------- a new host ----------
 function hostSheet() {
@@ -891,11 +897,12 @@ document.addEventListener('click', async (e) => {
     case 'cats': openCats(v.isHost && v.phase === 'lobby' ? 'choose' : 'list'); break;
     case 'catTab': App.cs.tab = D.t; catSheet(true); $('.sheet').scrollTop = 0; break;
     case 'catTog': case 'catClear': { const S = App.cs.sel; if (a === 'catClear') S.clear(); else if (!S.delete(D.id)) S.add(D.id); act({ type: 'settings', patch: { cats: [...S] } }); keepSettings({ cats: [...S] }); catSheet(true); break; }
-    case 'catQs': App.cs.y = $('.sheet').scrollTop; qSheet(D.id); break;
+    case 'catQs': if (App.cs?.open) App.cs.y = $('.sheet').scrollTop; qSheet(D.id); break;
+    case 'forget': ask('Forget what was asked?', 'Every question can come up again, also the ones your friends have heard.', 'Start over', () => { act({ type: 'forget' }); toast('All questions are new again.'); }); break;
     case 'catBack': catSheet(); $('.sheet').scrollTop = App.cs.y || 0; break;
     case 'swapSheet': openCats('swap', Number(D.c)); break;
     case 'swapTo': act({ type: 'swap', c: App.cs.c, to: D.id }); closeSheet(); break;
-    case 'about': { const c = v.board.cats[Number(D.c)]; sheet(`<h2>${esc(c.name)}</h2><p class="abt">${esc(c.about)}</p><button class="btn primary block" data-act="close">Got it</button>`); break; }
+    case 'about': { const c = v.board.cats[Number(D.c)]; if (v.isHost) { qSheet(c.id); break; } sheet(`<h2>${esc(c.name)}</h2><p class="abt">${esc(c.about)}</p><button class="btn primary block" data-act="close">Got it</button>`); break; }
     case 'hostSheet': hostSheet(); break;
     case 'crown': closeSheet(); act({ type: 'crown', target: D.id }); break;
     case 'takeHost': closeSheet(); App.game.crown(App.me, Date.now(), true); afterChange(); checkHost(); break;

@@ -1,7 +1,7 @@
 // PICIT! — rules engine. Pure state machine: no DOM, no network, no clock (the caller passes `now`).
 // Runs on the host phone only. The host reads the questions and judges, so the host is not a player.
 // Players receive viewFor(pid), which never holds an answer (or a question) they may not see yet.
-import { CATS, NUMBERS, FINALS, catById } from './questions.js';
+import { CATS, NUMBERS, FINALS, catById } from './questions.js?v=3';
 
 export const MAX_PLAYERS = 12;
 export const MODES = {
@@ -31,7 +31,7 @@ export class Game {
   static create(code, host, used = []) {
     return new Game({
       code, owner: host.id, host: { id: host.id, name: String(host.name || 'Host').slice(0, 16), emoji: host.emoji, tone: host.tone || 0 }, phase: 'lobby', players: [], score: {}, st: {}, endsAt: 0, total: 0, used: [...used], no: 0,
-      settings: { mode: 'full', teams: 0, opens: 'any', clock: 15, answer: 8, penalty: true, showQ: false, goal: 10, cats: [], custom: [] },
+      settings: { mode: 'full', teams: 0, opens: 'any', clock: 15, answer: 8, penalty: true, showQ: false, goal: 10, cats: [], mix: 'my', custom: [] },
     });
   }
   constructor(s, rng = Math.random) { this.s = s; this.rng = rng; this.ev = []; this.hist = []; this.window = 250; }
@@ -57,29 +57,53 @@ export class Game {
   stat(pid) { return (this.s.st[pid] ||= { right: 0, wrong: 0, steal: 0, first: 0, close: null, bet: 0 }); }
   maxBet(side, floor) { return Math.max(floor, this.sc(side)); }
 
-  // never repeat a question until the bank runs dry
-  fresh(pool) {
-    let f = pool.filter((q) => !this.s.used.includes(q.id));
-    if (!f.length) { const ids = new Set(pool.map((q) => q.id)); this.s.used = this.s.used.filter((id) => !ids.has(id)); f = pool; }
-    const q = f[this.rnd(f.length)];
-    this.s.used.push(q.id);
-    return q;
+  // The memory: s.used lists every question ever asked, oldest first, and the room phone keeps it between games.
+  // Nothing is asked twice while there is something new. If a pool is empty, the one asked longest ago comes back.
+  isNew(q) { return !this.s.used.includes(q.id); }
+  ask(id) { this.s.used = this.s.used.filter((x) => x !== id); this.s.used.push(id); }
+  choose(pool) {
+    const f = pool.filter((q) => this.isNew(q));
+    return f.length ? f[this.rnd(f.length)] : pool.slice().sort((a, b) => this.s.used.indexOf(a.id) - this.s.used.indexOf(b.id))[0];
+  }
+  fresh(pool) { const q = this.choose(pool); this.ask(q.id); return q; }
+  asked() { // for the host's lists: which questions of each category were asked, as bits
+    const u = new Set(this.s.used), out = {};
+    for (const c of this.allCats()) { const m = c.qs.reduce((n, q, i) => n | (u.has(q.id) ? 1 << i : 0), 0); if (m) out[c.id] = m; }
+    return out;
   }
   ownCats() {
     return this.s.settings.custom.map((c, i) => ({ id: 'own' + i, name: c.name, hint: 'Made by the host', about: 'The host wrote these questions about people and things you know.', single: false, own: true, qs: c.qs.map(([q, a], k) => ({ id: `own${i}-${c.name}-${k}`, lv: k + 1, q, a })) }));
   }
   allCats() { return [...this.ownCats(), ...CATS]; }
+  // A question counts as asked when its tab is torn, not when it is dealt.
   dealCat(c, rows) {
-    return { id: c.id, name: c.name, hint: c.hint, about: c.about, single: !!c.single, cells: rows.map((lv) => { const q = this.fresh(c.qs.filter((x) => x.lv === lv)); return { q: q.q, a: q.a, qid: q.id, done: false, tikam: false }; }) };
+    const took = [];
+    const cells = rows.map((lv) => {
+      const free = c.qs.filter((x) => !took.includes(x.id)), at = free.filter((x) => x.lv === lv), left = free.filter((x) => this.isNew(x));
+      const near = Math.min(...left.map((x) => Math.abs(x.lv - lv))); // this level is used up: the nearest level that is not
+      const q = this.choose(at.some((x) => this.isNew(x)) || !left.length ? (at.length ? at : free) : left.filter((x) => Math.abs(x.lv - lv) === near));
+      took.push(q.id);
+      return { q: q.q, a: q.a, lv: q.lv, qid: q.id, done: false, tikam: false };
+    });
+    const by = cells.slice().sort((a, b) => a.lv - b.lv); // still easy to hard
+    return { id: c.id, name: c.name, hint: c.hint, about: c.about, single: !!c.single, cells: by };
   }
-  // Order: the host's own questions, then the categories the host chose, then a surprise (not played in this room yet first).
-  // Nothing comes back in the same game unless there is nothing else.
-  pickCats(n, not = []) {
-    const s = this.s, left = this.allCats().filter((c) => !not.includes(c.id)), now = s.gameCats || [];
+  // Order: the host's own questions, then the categories the host chose, then a surprise (never played first, and
+  // four Malaysian ones to one other, unless the host wants a mix of everything).
+  // Nothing comes back in the same game, or without enough new questions, unless there is nothing else.
+  pickCats(n, not = [], rows = 5) {
+    const s = this.s, now = s.gameCats || [], news = new Map(this.allCats().map((c) => [c.id, c.qs.filter((q) => this.isNew(q)).length]));
+    const every = this.allCats().filter((c) => !not.includes(c.id)), left = every.filter((c) => news.get(c.id) >= Math.min(rows, c.qs.length));
     const last = (c) => s.usedCats.lastIndexOf(c.id);
-    const mix = (l) => this.shuffle(l).sort((a, b) => last(a) - last(b));
+    const mix = (l) => this.shuffle(l).sort((a, b) => news.get(b.id) / b.qs.length - news.get(a.id) / a.qs.length || last(a) - last(b));
+    const blend = (l) => { // four Malaysian, one other
+      if (s.settings.mix === 'all') return mix(l);
+      const my = mix(l.filter((c) => c.group === 'my')), other = mix(l.filter((c) => c.group !== 'my')), out = [];
+      while (my.length || other.length) out.push(...my.splice(0, 4), ...other.splice(0, 1));
+      return out;
+    };
     const fresh = left.filter((c) => !now.includes(c.id)), chosen = (c) => s.settings.cats.includes(c.id);
-    return [...this.shuffle(fresh.filter((c) => c.own)), ...mix(fresh.filter((c) => !c.own && chosen(c))), ...mix(fresh.filter((c) => !c.own && !chosen(c))), ...left.filter((c) => now.includes(c.id))].slice(0, n);
+    return [...this.shuffle(fresh.filter((c) => c.own)), ...mix(fresh.filter((c) => !c.own && chosen(c))), ...blend(fresh.filter((c) => !c.own && !chosen(c))), ...left.filter((c) => now.includes(c.id)), ...mix(every.filter((c) => !left.includes(c)))].slice(0, n);
   }
   useCats(cats) { this.s.usedCats.push(...cats.map((c) => c.id)); this.s.usedCats = this.s.usedCats.slice(-120); (this.s.gameCats ||= []).push(...cats.map((c) => c.id)); }
 
@@ -179,7 +203,7 @@ export class Game {
     const r = this.round();
     if (!r) return this.finish(now);
     if (r.t === 'board') {
-      const cats = this.pickCats(5);
+      const cats = this.shuffle(this.pickCats(5, [], r.rows.length));
       this.useCats(cats);
       s.board = { mult: r.mult, rows: r.rows, cats: cats.map((c) => this.dealCat(c, r.rows)) };
       // hidden TIKAM tabs: never in the cheapest row, never two in one category
@@ -188,8 +212,8 @@ export class Game {
       s.picker = this.firstPicker();
       this.set('intro', 0, now); this.emit('round');
     } else if (r.t === 'guess') { s.guess = { no: 0, of: r.n }; this.set('intro', 0, now); this.emit('round'); } else if (r.t === 'final') {
-      const f = this.fresh(FINALS);
-      s.fin = { cat: f.cat, about: f.about, q: f.q, a: f.a, bets: {}, ans: {}, sides: this.sides().map((x) => x.id), i: 0, ok: null };
+      const f = this.choose(FINALS);
+      s.fin = { cat: f.cat, about: f.about, qid: f.id, q: f.q, a: f.a, bets: {}, ans: {}, sides: this.sides().map((x) => x.id), i: 0, ok: null };
       this.set('intro', 0, now); this.emit('round');
     } else if (r.t === 'rapid') this.deckClue(now); else this.set('ready', 0, now);
   }
@@ -203,7 +227,7 @@ export class Game {
   }
   begin(now) { // leave a round's title card
     const r = this.round();
-    if (r.t === 'board') { this.set('board', 0, now); this.emit('board'); } else if (r.t === 'guess') this.nextGuess(now); else { this.set('fbet', FBET_MS, now); this.emit('bets'); }
+    if (r.t === 'board') { this.set('board', 0, now); this.emit('board'); } else if (r.t === 'guess') this.nextGuess(now); else { if (this.s.fin.qid) this.ask(this.s.fin.qid); this.set('fbet', FBET_MS, now); this.emit('bets'); }
   }
 
   // ---------- board ----------
@@ -214,7 +238,7 @@ export class Game {
     const cell = s.board.cats[a.c]?.cells[a.r], cat = s.board.cats[a.c];
     if (!cell || cell.done) return no('That one is gone.');
     this.snap(now);
-    cell.done = true;
+    cell.done = true; this.ask(cell.qid);
     this.emit('tear', { c: a.c, r: a.r, tikam: cell.tikam });
     this.startClue({ cat: cat.name, about: cat.about, value: s.board.rows[a.r] * 100 * s.board.mult, q: cell.q, a: cell.a, single: cat.single, tikam: cell.tikam }, now);
     return ok;
@@ -227,7 +251,10 @@ export class Game {
   }
   deckClue(now) { // Siapa Cepat and deciders: a question from any category
     const mine = this.s.settings.cats, all = this.allCats().filter((c) => !c.single), some = all.filter((c) => c.own || mine.includes(c.id));
-    const cats = mine.length && some.length ? some : all, top = this.s.only ? 3 : 1 + this.rnd(4);
+    const has = (l) => l.some((c) => c.qs.some((x) => x.lv <= 4 && this.isNew(x)));
+    const local = all.filter((c) => c.own || c.group === 'my'), rest = all.filter((c) => !local.includes(c));
+    const any = this.s.settings.mix === 'all' ? all : this.rnd(5) < 4 && has(local) ? local : has(rest) ? rest : all;
+    const cats = mine.length && some.length && has(some) ? some : any, top = this.s.only ? 3 : 1 + this.rnd(4);
     // a category whose questions are used up waits until the others are used up too
     const left = cats.filter((c) => c.qs.some((x) => x.lv <= 4 && !this.s.used.includes(x.id)));
     const c = (left.length ? left : cats)[this.rnd((left.length ? left : cats).length)];
@@ -371,11 +398,11 @@ export class Game {
       settings: { ...set, customN: custom.length, customNames: custom.map((c) => c.name) }, owner: s.owner, sides: this.sides().map((x) => ({ ...x, score: this.sc(x.id) })), picker: s.picker || null,
     };
     if (host) { v.blocker = this.blocker(); v.undo = this.hist.length; }
-    if (host && ['lobby', 'intro'].includes(s.phase)) v.custom = custom;
+    if (host && ['lobby', 'intro', 'board'].includes(s.phase)) { v.custom = custom; v.asked = this.asked(); }
     if (s.phase === 'lobby') return v;
     v.round = r && { t: r.t, no: s.ri + 1, of: s.plan.length, mult: r.mult || 1 };
     if (s.phase === 'over') { v.result = s.result; return v; }
-    if (r?.t === 'board' && s.board) v.board = { mult: s.board.mult, rows: s.board.rows, cats: s.board.cats.map((c) => ({ id: c.id, name: c.name, hint: c.hint, about: c.about, single: c.single, done: c.cells.map((x) => x.done) })) };
+    if (r?.t === 'board' && s.board) v.board = { mult: s.board.mult, rows: s.board.rows, cats: s.board.cats.map((c) => ({ id: c.id, name: c.name, hint: c.hint, about: c.about, single: c.single, done: c.cells.map((x) => x.done), ...(host ? { qids: c.cells.map((x) => x.qid) } : {}) })) };
     if (s.phase === 'ready') v.nextPts = s.nextPts;
     const c = s.clue;
     if (c) {
@@ -416,12 +443,14 @@ const HOST = {
     if (ANSWERS.includes(q.answer)) t.answer = q.answer;
     if (GOALS.includes(q.goal)) t.goal = q.goal;
     if (['any', 'host'].includes(q.opens)) t.opens = q.opens;
+    if (['my', 'all'].includes(q.mix)) t.mix = q.mix;
     for (const k of ['penalty', 'showQ']) if (typeof q[k] === 'boolean') t[k] = q[k];
     if (TEAMS_N.includes(q.teams) && q.teams !== t.teams) { t.teams = q.teams; s.players.forEach((p, i) => { p.team = t.teams ? i % t.teams : 0; }); }
     if (Array.isArray(q.cats)) t.cats = [...new Set(q.cats.filter((id) => typeof id === 'string' && catById(id)))];
     if (Array.isArray(q.custom)) t.custom = q.custom.filter((c) => c && c.name && Array.isArray(c.qs) && c.qs.length >= 5).slice(0, 10).map((c) => ({ name: String(c.name).slice(0, 22), qs: c.qs.slice(0, 5).map(([x, y]) => [String(x).slice(0, 200), String(y).slice(0, 100)]) }));
     return ok;
   },
+  forget() { if (this.s.phase !== 'lobby') return no('You can do that in the lobby.'); this.s.used = []; this.s.usedCats = []; return ok; },
   shuffleTeams() { if (this.s.phase !== 'lobby') return no('Teams are locked during a game.'); this.shuffle(this.s.players).forEach((p, i) => { p.team = i % (this.s.settings.teams || 1); }); this.emit('shuffled'); return ok; },
   kick(a) { if (this.s.phase !== 'lobby') return no('You can only remove players in the lobby.'); this.s.players = this.s.players.filter((p) => p.id !== a.target); return ok; },
   start(a, now) {
@@ -436,9 +465,9 @@ const HOST = {
   crown(a, now) { return this.crown(a.target, now); },
   swap(a, now) { // the host does not fancy a category: take the one they point at, or a surprise
     const s = this.s, b = s.board;
-    if (s.phase === 'intro' && this.round().t === 'final') { const f = this.fresh(FINALS.filter((x) => x.cat !== s.fin.cat)); Object.assign(s.fin, { cat: f.cat, about: f.about, q: f.q, a: f.a }); this.emit('swap'); return ok; }
+    if (s.phase === 'intro' && this.round().t === 'final') { const f = this.choose(FINALS.filter((x) => x.cat !== s.fin.cat)); Object.assign(s.fin, { qid: f.id, cat: f.cat, about: f.about, q: f.q, a: f.a }); this.emit('swap'); return ok; }
     if (s.phase !== 'intro' || this.round().t !== 'board' || !b.cats[a.c]) return no('Categories can only be swapped before the board opens.');
-    const on = b.cats.map((c) => c.id), n = a.to ? !on.includes(a.to) && this.allCats().find((c) => c.id === a.to) : this.pickCats(1, on)[0];
+    const on = b.cats.map((c) => c.id), n = a.to ? !on.includes(a.to) && this.allCats().find((c) => c.id === a.to) : this.pickCats(1, on, b.rows.length)[0];
     if (a.to && !n) return no('That one is already on the board.');
     if (!n) return no('No other category left.');
     const old = b.cats[a.c].cells.findIndex((x) => x.tikam);

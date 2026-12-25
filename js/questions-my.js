@@ -12,7 +12,7 @@ Which sea lies between Peninsular Malaysia and Borneo?|South China Sea
 Name all three federal territories.|Kuala Lumpur, Putrajaya and Labuan
 How many Malaysian states have their own hereditary royal ruler?|Nine
 What is the upper house of Parliament called?|Dewan Negara
-How many seats are there in the Dewan Rakyat?|222`),
+Which government department makes your MyKad?|JPN (Jabatan Pendaftaran Negara)`),
 C('negeri', 'Negeri Mana?', 'my', 'Name the state', 'You hear a place, a fact or a nickname. Every answer is one of the 13 states.', `
 Legoland is in which state?|Johor
 The A Famosa fort is in which state?|Melaka
@@ -22,7 +22,7 @@ Which is the largest state?|Sarawak
 The Perhentian Islands belong to which state?|Terengganu
 Taiping is a town in which state?|Perak
 Gua Musang is a town in which state?|Kelantan
-The ancient ruins of Lembah Bujang are in which state?|Kedah
+Pulau Tioman belongs to which state?|Pahang
 Which state's ruler is called the Yang di-Pertuan Besar?|Negeri Sembilan`),
 C('sejarah', 'Sejarah Malaysia', 'my', 'From Melaka to Merdeka', 'The story of our country: colonisers, heroes, Merdeka and what came after.', `
 On which date is Merdeka Day?|31 August
@@ -31,10 +31,10 @@ Which country occupied Malaya during World War Two?|Japan
 How many times did Tunku Abdul Rahman shout "Merdeka!" on that day?|Seven
 Which state left Malaysia in 1965?|Singapore
 Which Europeans took Melaka from the Portuguese in 1641?|The Dutch
-Which British Resident was killed at Pasir Salak in 1875?|J.W.W. Birch
+Which metal did miners come to Perak and Selangor to dig up?|Tin
 Which 1946 British plan did the Malays protest against?|Malayan Union
-In which year did the Malayan Emergency begin?|1948
-Which Pahang chief started the uprising against the British in 1891?|Dato' Bahaman`),
+Which tree from Brazil did the British plant all over Malaya?|Rubber
+The warrior Mat Kilau fought the British in which state?|Pahang`),
 C('pm', 'Perdana Menteri', 'my', 'Our Prime Ministers', 'Names, nicknames and slogans of the people who have led Malaysia.', `
 Who was Prime Minister twice, starting in 1981 and again in 2018?|Mahathir Mohamad
 Who became Prime Minister in November 2022?|Anwar Ibrahim
@@ -45,7 +45,7 @@ Who was Prime Minister when the first Covid-19 lockdown started in March 2020?|M
 Which Prime Minister is called Bapa Perpaduan?|Tun Hussein Onn
 Which two Prime Ministers were father and son?|Abdul Razak and Najib Razak
 Which Prime Minister used the slogan "Keluarga Malaysia"?|Ismail Sabri Yaakob
-What is the Prime Minister's office building in Putrajaya called?|Perdana Putra`),
+Which Prime Minister gave Malaysia the Twin Towers, KLIA and Putrajaya?|Mahathir Mohamad`),
 C('tokoh', 'Tokoh Kita', 'my', 'Famous Malaysians', 'Actors, designers, tycoons and adventurers who made the country proud.', `
 Which Malaysian actress played the strict mother in Crazy Rich Asians?|Michelle Yeoh
 Which shoe designer from Penang made shoes for Princess Diana?|Jimmy Choo
@@ -54,9 +54,9 @@ Who took over AirAsia in 2001 for one ringgit?|Tony Fernandes
 Which director of Saw and The Conjuring was born in Kuching?|James Wan
 Which tycoon from Johor was called the Sugar King?|Robert Kuok
 Which Malaysian sailed solo around the world in 1999?|Azhar Mansor
-Which Malaysian wrote the novel The Garden of Evening Mists?|Tan Twan Eng
-Which Malaysian swam the English Channel in 2003?|Abdul Malik Mydin
-Who was the first Malaysian to reach the top of Mount Everest, in 1997?|M. Magendran`),
+Which actor, born in Sarawak, was the rich boyfriend in Crazy Rich Asians?|Henry Golding
+Which loud, cheerful Malaysian TV chef is known all over Asia?|Chef Wan
+Which Malaysian singer in a turban moved to Los Angeles and sang Deeper Conversation?|Yuna`),
 C('sukan', 'Sukan Negara', 'my', 'Malaysian sport', 'Medals, records and heroes, from the badminton court to the diving board.', `
 Which sport made Lee Chong Wei famous?|Badminton
 Nicol David was world number one in which sport?|Squash
@@ -67,7 +67,7 @@ Which big games did Kuala Lumpur host in 1998?|The Commonwealth Games
 Which trophy did Malaysia's badminton men win in 1992?|The Thomas Cup
 Which badminton pair won Malaysia's first world title in 2022?|Aaron Chia and Soh Wooi Yik
 Which two brothers won Malaysia's first Olympic medal, in 1992?|Razif and Jalani Sidek
-Who won Malaysia's first Paralympic gold medal, in 2016?|Ridzuan Puzi`),
+Which badminton star is married to Wong Mew Choo?|Lee Chong Wei`),
 C('pramlee', 'P. Ramlee', 'my', 'The legend and his films', 'Everything P. Ramlee: Bujang Lapok, his songs, his life.', `
 In the Bujang Lapok films, who are Ramli's two best friends?|Sudin and Ajis (Aziz)
 P. Ramlee was born in which state?|Penang
@@ -77,7 +77,7 @@ In Tiga Abdul, you lose everything if you show which feeling?|Anger
 Which film has a musician who blinds himself with a fork?|Ibu Mertuaku
 In which country did P. Ramlee make most of his famous films?|Singapore
 Which 1955 film was the first one he directed?|Penarek Becha
-On which street was the Shaw studio where he worked?|Jalan Ampas
+Finish the film title about a lucky fortune teller: "Nujum Pak..."|Belalang
 What does the P in P. Ramlee stand for?|Puteh`),
 C('lagu', 'Lagu Kita', 'my', 'Malaysian music', 'Rock kapak, ballads, pop and the national anthem. You may hum.', `
 What is the title of our national anthem?|Negaraku
@@ -122,7 +122,7 @@ Which bear, found in our forests, is the smallest in the world?|The sun bear
 Which tiny animal is the clever hero of Malay folk tales?|The mouse deer (Sang Kancil)
 Taman Negara covers parts of three states. Name two.|Pahang, Terengganu, Kelantan
 The Rafflesia flower smells like what?|Rotting meat
-Which kind of tree in Sabah is the tallest in the tropics, about 100 metres high?|Yellow meranti`),
+Which animal has scales like armour and rolls into a ball?|Pangolin (tenggiling)`),
 C('mamak', 'Kedai Mamak', 'my', 'Order up, boss', 'Drinks, roti and secret codes of the mamak stall.', `
 Which flatbread is flipped in the air and eaten with dhal?|Roti canai
 What do you say when you want your food to take away?|Bungkus or tapau
@@ -165,7 +165,7 @@ In which square was the British flag lowered in 1957?|Dataran Merdeka
 Which KL area is known as Little India?|Brickfields
 What does "Kuala Lumpur" mean?|Muddy confluence (muddy river mouth)
 Which two rivers meet in the middle of KL?|Klang and Gombak
-Which Chinese Kapitan rebuilt KL in the 1800s?|Yap Ah Loy
+Which tower on Bukit Nanas has a round top like a spinning top?|KL Tower
 Which old mosque stands where the two rivers meet?|Masjid Jamek`),
 C('adat', 'Adat & Budaya', 'my', 'Culture and crafts', 'Dances, costumes, weapons and arts that were handed down to us.', `
 What is the traditional Malay martial art?|Silat
@@ -188,7 +188,7 @@ In galah panjang, what must you do to win?|Run past the guards on the lines and 
 In tarik upih, a friend pulls you along on what?|A palm leaf sheath (upih pinang)
 What is hopscotch called in Malay?|Tengteng (ketingting)
 Which toy with feathers do you keep in the air with your foot?|Capteh
-Which game uses a long stick to flick a short stick?|Konda kondi`),
+In which game does one child count with closed eyes?|Sorok-sorok (hide and seek)`),
 C('hantu', 'Hantu!', 'my', 'Malay ghosts', 'Pontianak, toyol and friends. Best played with the lights off.', `
 Which ghost hops around wrapped in a white burial cloth?|Pocong
 Which long-haired female ghost is linked to banana trees?|Pontianak
@@ -275,8 +275,8 @@ What does UiTM stand for?|Universiti Teknologi MARA
 Which Form Three exam came before PT3?|PMR
 What does MRSM stand for?|Maktab Rendah Sains MARA
 What is the oldest university in Malaysia?|Universiti Malaya
-Which boarding school in Perak is called the "Eton of the East"?|Malay College Kuala Kangsar
-Which English school in Penang, opened in 1816, is the oldest in Southeast Asia?|Penang Free School`),
+Which exam do you sit at the end of Form Six?|STPM
+What do the letters SPBT on your textbook mean: "Skim Pinjaman..."?|Buku Teks`),
 C('buatan', 'Buatan Malaysia', 'my', 'Local brands', 'Cars, burgers, kopi and other brands that started right here.', `
 Which company owns the Twin Towers and petrol stations?|Petronas
 Which company makes the Myvi?|Perodua
@@ -298,5 +298,5 @@ What is the first principle of the Rukun Negara?|Belief in God (Kepercayaan kepa
 What does the yellow on the flag stand for?|The royal rulers
 What is the national motto?|Bersekutu Bertambah Mutu (Unity is Strength)
 In which year did the flag get the name Jalur Gemilang?|1997
-Who designed the Malaysian flag?|Mohamed Hamzah`),
+How many points does the star on the flag have?|14`),
 ];

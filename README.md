@@ -23,7 +23,7 @@ Play: https://mnm1122000.github.io/picit/
 |---|---|
 | Host | Reads and judges, doesn't play. Can take back the last 25 steps and correct a score by hand. |
 | Changing the host | The host can hand over at any quiet moment (lobby, board, after an answer), or a player asks and the host says yes. They swap places: the old host gets the seat and team. Points stay with the person. The room stays on the phone that opened it, and that phone can always take the job back. |
-| Categories | The host chooses any of the 55 in the lobby, or none for a surprise. Full Show uses 10, Quick Show 5; too few chosen = the rest is a surprise, too many = drawn from the list. Siapa Cepat needs at least 3 or none. One can still be swapped before the board opens. Everyone can read what a category is about; only the host can open its questions. |
+| Categories | The host chooses any of the 85 in the lobby, or none for a surprise. Full Show uses 10, Quick Show 5; too few chosen = the rest is a surprise, too many = drawn from the list. Siapa Cepat needs at least 3 or none. One can still be swapped before the board opens. Everyone can read what a category is about; only the host can open its questions. |
 | Buzzer sound | One of eight, or your own voice (up to 1.6 s). |
 | Who was first | The earliest finger, not the first message to arrive. See "Fair buzzing". |
 | Wrong answer | Lose the value (can be turned off). That player or team is out for this question, everyone else can steal. |
@@ -37,7 +37,9 @@ Play: https://mnm1122000.github.io/picit/
 | Time to press | 10, 15 or 30 s, or no limit (15 to start with). |
 | Buzzers open | Right away, or when the host says. In the second case, pressing early opens your buzzer 0.6 s later. |
 | Joining late | Allowed, from 0 points. |
-| Repeats | A question does not come back until the bank runs dry (remembered on the host's phone). |
+| Repeats | A question counts as asked when its tab is torn. It never comes back, in this game or a later one, while anything new is left. The phone that opened the room remembers this, also after closing the browser. A category without enough new questions stays away. "Start over" in the category list wipes the memory. |
+| Surprise categories | Mostly Malaysia (four of five) or a mix of everything. Never-played categories come first. |
+| Before the board | The host sees a longer explanation to read out, and can open all questions and answers of each category. Players see a short description. |
 | Language | Questions are in English, with several Malaysian categories. |
 
 ## Your own categories
@@ -46,8 +48,8 @@ In the lobby, "Your own categories": the category name, then five lines from eas
 
 ## The questions
 
-55 categories with 10 questions each (30 about Malaysia), 32 number questions and 23 for the Last Tikam.
-Malaysian ones are in `js/questions-my.js`, world and fun ones in `js/questions-world.js` and `js/questions.js`. The format is explained in `js/cat.js`. Riskier facts were checked against English and Malay Wikipedia on 2026-12-24.
+85 categories with 10 questions each (60 about Malaysia), 41 number questions and 30 for the Last Tikam.
+The relaxed Malaysian ones (memes, slang, snacks, school days) are in `js/questions-santai.js`, the general knowledge ones in `js/questions-my.js`, world and fun ones in `js/questions-world.js` and `js/questions.js`. The format is explained in `js/cat.js`. What the host reads out is in `js/notes.js`. The memory uses category id + line number, so replace a line instead of moving lines around, and add number and Last Tikam questions at the end. Riskier facts were checked against English and Malay Wikipedia on 2026-12-24.
 
 ## Run it
 

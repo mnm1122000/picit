@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { Game, MODES, OPEN_DELAY, LATE_MS } from '../js/engine.js';
 import { CATS, NUMBERS, FINALS, GROUPS } from '../js/questions.js';
+import { NOTES } from '../js/notes.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
@@ -18,7 +19,7 @@ const buzz = (g, pid, at, now) => act(g, pid, 'buzz', { at }, now);
 
 test('question bank is clean', () => {
   const ids = new Set(), qs = new Set();
-  assert.equal(CATS.length, 55);
+  assert.equal(CATS.length, 85); assert.ok(CATS.filter((c) => c.group === 'my').length >= 60); assert.ok(CATS.every((c) => NOTES[c.id]?.say && NOTES[c.id]?.eg), 'every category has notes for the host');
   for (const c of CATS) {
     assert.equal(c.qs.length, 10, c.name); assert.ok(c.name.length <= 18, c.name); assert.ok(GROUPS[c.group] && c.hint && c.about.length > 15, c.name);
     for (const q of c.qs) { assert.ok(q.q && q.a, JSON.stringify(q)); assert.ok(!ids.has(q.id)); ids.add(q.id); const k = c.id + q.q; assert.ok(!qs.has(k)); qs.add(k); }
@@ -143,6 +144,26 @@ test('a new host: seat, team and pick move over, points wait, answers follow the
   assert.ok(g.crown('h', 1000, true).ok, 'the room phone can take it back'); assert.equal(g.s.phase, 'reveal'); assert.ok(act(g, 'h', 'next', {}, 1100).ok);
   const k = room(3); act(k, 'h', 'crown', { target: 'p0' }); assert.ok(k.addPlayer({ id: 'p0', name: 'Again', emoji: 'c3', tone: 8 }).ok); assert.equal(k.s.host.name, 'Again');
   act(k, 'p0', 'leave'); assert.equal(k.s.host.id, 'h'); assert.ok(!k.p('p0'));
+});
+test('the memory: nothing is asked twice, across games and rooms, until everything was asked', () => {
+  let used = [], seen = new Set(), games = 0;
+  const playAll = (g) => { for (const cat of g.s.board.cats) for (const x of cat.cells) if (!x.done) { act(g, 'h', 'pick', { c: g.s.board.cats.indexOf(cat), r: cat.cells.indexOf(x) }); assert.ok(!seen.has(x.qid), 'asked twice: ' + x.q); seen.add(x.qid); g.s.phase = 'board'; } };
+  while (games < 16) { // 16 full shows are 800 of the 850 questions
+    const g = Game.create('ABCDE', { id: 'h', name: 'H', emoji: 'c0' }, used); g.addPlayer({ id: 'p0', name: 'A', emoji: 'c1' }); g.addPlayer({ id: 'p1', name: 'B', emoji: 'c1' });
+    act(g, 'h', 'start'); act(g, 'h', 'go'); playAll(g); g.nextRound(0); g.nextRound(0); act(g, 'h', 'go'); playAll(g); used = g.s.used; games++;
+  }
+  assert.equal(seen.size, 800);
+  const g = room(2); act(g, 'h', 'start'); assert.equal(g.s.used.length, 0, 'a dealt question is not asked yet');
+  const k = g.s.board.cats[0]; act(g, 'h', 'go'); act(g, 'h', 'pick', { c: 0, r: 0 }); assert.deepEqual(g.s.used, [k.cells[0].qid]);
+  g.s.phase = 'board'; const v = g.viewFor('h'); assert.equal(Object.keys(v.asked).join(), k.id); assert.equal(v.board.cats[0].qids.length, 5); assert.equal(g.viewFor('p0').asked, undefined); assert.equal(g.viewFor('p0').board.cats[0].qids, undefined);
+  assert.ok(!act(g, 'h', 'forget').ok); g.s.phase = 'lobby'; assert.ok(!act(g, 'p0', 'forget').ok); assert.ok(act(g, 'h', 'forget').ok); assert.equal(g.s.used.length, 0);
+  const f = Game.create('ABCDE', { id: 'h', name: 'H', emoji: 'c0' }, CATS.find((c) => c.id === 'meme').qs.map((q) => q.id)); f.addPlayer({ id: 'p0', name: 'A', emoji: 'c1' }); f.addPlayer({ id: 'p1', name: 'B', emoji: 'c1' });
+  act(f, 'h', 'settings', { patch: { cats: ['meme'] } }); act(f, 'h', 'start'); assert.ok(!f.s.board.cats.some((c) => c.id === 'meme'), 'a used up category stays away');
+});
+test('a surprise board is mostly Malaysian, unless the host wants everything', () => {
+  let my = 0, all = 0; const count = (g) => { act(g, 'h', 'start'); return g.s.board.cats.filter((c) => CATS.find((x) => x.id === c.id).group === 'my').length; };
+  for (let i = 0; i < 60; i++) { const a = count(room(2)); assert.equal(a, 4); my += a; all += count(room(2, { mix: 'all' })); }
+  assert.ok(all < my + 30);
 });
 test('strange actions are refused', () => {
   const g = room(2);

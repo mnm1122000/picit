@@ -364,3 +364,12 @@ body[data-tone="go"] .say .ab { color: var(--ink); }
 .recb i { position: absolute; left: 50%; bottom: -20px; width: 180px; height: 9px; margin-left: -90px; background: #cfc8b4; opacity: 0; }
 .recb.rec i { opacity: 1; } .recb.rec i::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform-origin: 0 0; animation: recbar var(--ms) linear both; }
 @keyframes recbar { from { transform: scaleX(0); } }
+
+/* ---------- host notes before the board, and the memory ---------- */
+.cats .two { display: grid; gap: 5px; margin-left: 8px; flex: none; }
+.cats .two .btn { font-size: 14px; padding: 5px 9px; min-height: 40px; justify-content: flex-start; }
+.crow .seen { font-weight: 900; color: var(--red); }
+.sheet .say { background: var(--card); padding: 10px 12px; display: grid; gap: 6px; }
+.sheet .say h3 { margin: 0; }
+.qs i { display: block; font-style: normal; font-weight: 900; font-size: 13px; color: var(--red); }
+.memo { display: flex; align-items: center; gap: 10px; margin-top: 8px; } .memo p { flex: 1; }

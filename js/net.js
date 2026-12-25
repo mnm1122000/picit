@@ -1,4 +1,4 @@
-// PICIT! — transport. Public MQTT brokers relay messages (works on any
+// LAJU! — transport. Public MQTT brokers relay messages (works on any
 // Wi-Fi or mobile data, no server to run). Every private message between the
 // host device and a player is end-to-end encrypted (ECDH P-256 + AES-GCM), so
 // nobody listening on the broker can read the answers.

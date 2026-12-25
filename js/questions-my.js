@@ -1,4 +1,4 @@
-// PICIT! — the Malaysian categories (more are in questions.js). Same format: 10 questions, two per level, easy to hard.
+// LAJU! — the Malaysian categories (more are in questions.js). Same format: 10 questions, two per level, easy to hard.
 import { C } from './cat.js';
 
 export const MY = [

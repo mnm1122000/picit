@@ -1,4 +1,4 @@
-// PICIT! — sound engine. Everyday sounds are short files (made with earshot); the eight buzzers, which
+// LAJU! — sound engine. Everyday sounds are short files (made with earshot); the eight buzzers, which
 // must answer the finger at once, are synthesised live.
 const FILES = { tear: 1, tap: 1, key: 0.35, join: 0.5, wrong: 1, tick: 0.9, stamp: 1.2, open: 0.8, coins: 1, suspense: 1, tikam: 0.9, win: 1, cheer: 0.6, thunk: 1, timeup: 0.7 };
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

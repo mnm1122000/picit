@@ -1,4 +1,4 @@
-// PICIT! — record your own buzzer. The clip is cut to the loud part and stored as 8-bit mu-law at 16 kHz,
+// LAJU! — record your own buzzer. The clip is cut to the loud part and stored as 8-bit mu-law at 16 kHz,
 // a plain format every phone can play (iPhone and Android can't read each other's recordings).
 const RATE = 16000, MAX = 1.6;
 export const REC_MS = 2200;

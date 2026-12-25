@@ -1,4 +1,4 @@
-// PICIT! — the relaxed Malaysian categories: memes, slang, snacks, school days, songs. Easier than questions-my.js on purpose:
+// LAJU! — the relaxed Malaysian categories: memes, slang, snacks, school days, songs. Easier than questions-my.js on purpose:
 // even the 500s should make someone at the table shout "aku tahu!". Same format, see cat.js.
 import { C } from './cat.js';
 

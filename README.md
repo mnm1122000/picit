@@ -1,10 +1,10 @@
-# PICIT! (BETA)
+# LAJU! (BETA)
 
 A live trivia show for people in the same room. The host's phone holds the questions and answers. Everyone else's phone is a buzzer. Made by mnm.
 
 Play: https://mnm1122000.github.io/picit/
 
-*Picit* is Malay for "press". The look is the *tikam* board from an old kedai runcit: pull a tab, see what you get.
+*Laju* is Malay for "fast". It was called PICIT! until 2026-12-25; the address, the saved data and the relay prefix keep the old name so nothing breaks. The look: a purple game show stage with gold, and the *tikam* board from an old kedai runcit: pull a tab, see what you get.
 
 ## Modes
 
@@ -22,7 +22,7 @@ Play: https://mnm1122000.github.io/picit/
 | Question | Decision |
 |---|---|
 | Host | Reads and judges, doesn't play. Can take back the last 25 steps and correct a score by hand. |
-| Team names | Red, blue, green and purple are the colours. The team's leader (first one in it, marked Leader) can change the name at any time, up to 14 letters, or hand the lead to a team mate. The host can do both too. No two teams share a name. Names stay until the room closes. |
+| Team names | Red, blue, green and orange are the colours. The team's leader (first one in it, marked Leader) can change the name at any time, up to 14 letters, or hand the lead to a team mate. The host can do both too. No two teams share a name. Names stay until the room closes. |
 | Changing the host | The host can hand over at any quiet moment (lobby, board, after an answer), or a player asks and the host says yes. They swap places: the old host gets the seat and team. Points stay with the person. The room stays on the phone that opened it, and that phone can always take the job back. |
 | Categories | The host chooses any of the 85 in the lobby, or none for a surprise. Full Show uses 10, Quick Show 5; too few chosen = the rest is a surprise, too many = drawn from the list. Siapa Cepat needs at least 3 or none. One can still be swapped before the board opens. Everyone can read what a category is about; only the host can open its questions. |
 | Buzzer sound | One of eight, or your own voice (up to 1.6 s). |

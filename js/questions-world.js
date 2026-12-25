@@ -1,4 +1,4 @@
-// PICIT! — more world and fun categories (added after the first bank in questions.js).
+// LAJU! — more world and fun categories (added after the first bank in questions.js).
 import { C } from './cat.js';
 
 export const WORLD = [

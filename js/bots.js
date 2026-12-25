@@ -1,4 +1,4 @@
-// PICIT! — test players (?dev=1 and the test bench). They only press buttons; the host still judges.
+// LAJU! — test players (?dev=1 and the test bench). They only press buttons; the host still judges.
 export function think(g, id, now, mem, act) {
   const s = g.s, key = s.phase + s.no + '/' + (s.clue?.try ?? s.guess?.no ?? '') + s.ri;
   if (mem.key !== key) { mem.key = key; mem.at = now + 700 + Math.random() * 2600; mem.done = false; }

@@ -1,7 +1,7 @@
-// PICIT! — rules engine. Pure state machine: no DOM, no network, no clock (the caller passes `now`).
+// LAJU! — rules engine. Pure state machine: no DOM, no network, no clock (the caller passes `now`).
 // Runs on the host phone only. The host reads the questions and judges, so the host is not a player.
 // Players receive viewFor(pid), which never holds an answer (or a question) they may not see yet.
-import { CATS, NUMBERS, FINALS, catById } from './questions.js?v=4';
+import { CATS, NUMBERS, FINALS, catById } from './questions.js?v=5';
 
 export const MAX_PLAYERS = 12;
 export const MODES = {
@@ -15,7 +15,7 @@ const PLAN = {
   quick: [{ t: 'board', rows: [1, 3, 5], mult: 1, tikam: 1 }, { t: 'guess', n: 1 }, { t: 'final' }],
   rapid: [{ t: 'rapid' }], buzz: [{ t: 'buzz' }],
 };
-export const CLOCKS = [10, 15, 30, 0], ANSWERS = [3, 5, 8, 10], GOALS = [5, 10, 15], TEAMS_N = [0, 2, 3, 4], TEAM_COLOURS = ['Red', 'Blue', 'Green', 'Purple'], TEAM_NAME_MAX = 14;
+export const CLOCKS = [10, 15, 30, 0], ANSWERS = [3, 5, 8, 10], GOALS = [5, 10, 15], TEAMS_N = [0, 2, 3, 4], TEAM_COLOURS = ['Red', 'Blue', 'Green', 'Orange'], TEAM_NAME_MAX = 14;
 export const CATS_NEEDED = { full: 10, quick: 5, rapid: 3, buzz: 0 }; // how many categories one game uses (Siapa Cepat: the fewest you may choose)
 export const OPEN_DELAY = 450;      // buzzers light up this long after the host's tap, so every phone lights at the same moment
 const EARLY_MS = 600;               // pressed before the buzzers opened: yours opens this much later

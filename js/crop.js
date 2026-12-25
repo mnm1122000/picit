@@ -1,4 +1,4 @@
-// PICIT! — photo cropper. Drag to move, pinch / slider / mouse wheel to zoom, so the face sits right in the circle.
+// LAJU! — photo cropper. Drag to move, pinch / slider / mouse wheel to zoom, so the face sits right in the circle.
 // openCrop(src, prev) resolves { photo, crop } (photo = 200×200 JPEG data URL) or null when cancelled.
 const OUT = 200;
 const Z_MIN = 0.5, Z_MAX = 5;
@@ -103,7 +103,7 @@ export function openCrop(src, prev = null) {
           const c = document.createElement('canvas');
           c.width = c.height = OUT;
           const g = c.getContext('2d');
-          g.fillStyle = '#1d1b3f';
+          g.fillStyle = '#1a0b3d';
           g.fillRect(0, 0, OUT, OUT);
           const sc = (z * OUT) / Math.min(W, H);
           g.drawImage(img, OUT / 2 + x * OUT - (W * sc) / 2, OUT / 2 + y * OUT - (H * sc) / 2, W * sc, H * sc);

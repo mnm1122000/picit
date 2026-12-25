@@ -1,12 +1,12 @@
-// PICIT! — app: networking, clock matching, host loop and screens. Rules live in engine.js, questions in questions.js.
-import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, TEAM_COLOURS, TEAM_NAME_MAX, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=4';
-import { CATS, GROUPS, catById } from './questions.js?v=4';
-import { NOTES } from './notes.js?v=4';
-import { record, unpack, validClip, REC_MS } from './voice.js?v=4';
-import * as net from './net.js?v=4';
-import { sfx, vibrate, TONES } from './sfx.js?v=4';
-import { openCrop } from './crop.js?v=4';
-import { think } from './bots.js?v=4';
+// LAJU! — app: networking, clock matching, host loop and screens. Rules live in engine.js, questions in questions.js.
+import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, TEAM_COLOURS, TEAM_NAME_MAX, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=5';
+import { CATS, GROUPS, catById } from './questions.js?v=5';
+import { NOTES } from './notes.js?v=5';
+import { record, unpack, validClip, REC_MS } from './voice.js?v=5';
+import * as net from './net.js?v=5';
+import { sfx, vibrate, TONES } from './sfx.js?v=5';
+import { openCrop } from './crop.js?v=5';
+import { think } from './bots.js?v=5';
 
 // ======================================================================
 // utils
@@ -26,8 +26,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('picit_' + k + SLOT, JSON.stringify(v)); } catch (_) {} },
   del(k) { try { localStorage.removeItem('picit_' + k + SLOT); } catch (_) {} },
 };
-const AV = ['#e4261c', '#1f6fd6', '#0c8a5b', '#8a3ec9', '#e0488a', '#e8730c', '#0b8fa3', '#7a4a21'];
-const TEAMS = ['#e4261c', '#1f6fd6', '#0c8a5b', '#8a3ec9']; // red, blue, green, purple
+const AV = ['#e4261c', '#1f6fd6', '#0c8a5b', '#5f7f0a', '#e0488a', '#e8730c', '#0b8fa3', '#7a4a21'];
+const TEAMS = ['#e4261c', '#1f6fd6', '#0c8a5b', '#d95f00']; // red, blue, green, orange (purple would vanish on the stage)
 const ICO = {
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
@@ -525,8 +525,8 @@ const shell = (mid = '') => `<div class="play"><div id="bar" class="bar"></div><
 
 // ---------- home ----------
 // the title is a strip of tikam tabs: tear one off
-const LOGO = [...'PICIT!'];
-const logoHTML = (cls = '') => `<div class="title ${cls}" aria-label="PICIT!">${LOGO.map((c, i) => `<button class="lt" data-act="lt" data-i="${i}" style="--i:${i}" tabindex="-1" aria-hidden="true"><b>${c}</b><span>${[4, 17, 8, 23, 1, 9][i]}</span></button>`).join('')}</div>`;
+const LOGO = [...'LAJU!'];
+const logoHTML = (cls = '') => `<div class="title ${cls}" aria-label="LAJU!">${LOGO.map((c, i) => `<button class="lt" data-act="lt" data-i="${i}" style="--i:${i}" tabindex="-1" aria-hidden="true"><b>${c}</b><span>${[4, 17, 8, 23, 1][i]}</span></button>`).join('')}</div>`;
 function buzzerHTML(cls = '') { return `<div class="bz ${cls}"><i class="base"></i><i class="dome"></i><span id="bzt"></span></div>`; }
 function rHome() {
   const pr = App.profile, code = App.data.code || '';
@@ -572,7 +572,7 @@ function rLobby(v) {
       <div class="row"><button class="btn sm" data-act="share">${ico('share')}Share link</button><button class="btn sm ghost" data-act="copy">${ico('copy')}Copy</button></div></section>
       <div id="try"></div><div id="people"></div>
       <h2>${host ? 'Choose a game' : 'The game'}</h2><div id="modes" class="modes"></div><section class="sheetp" id="sets"></section></div><footer id="foot"></footer></div>`)) drawQR();
-  fill('top', `<div class="grow"><b>PICIT!</b><small>${v.players.length} of ${MAX_PLAYERS} players</small></div><button class="ib" data-act="mute" aria-label="Sound">${ico(sfx.muted ? 'mute' : 'sound')}</button><button class="ib" data-act="menu" aria-label="Menu">${ico('menu')}</button>`);
+  fill('top', `<div class="grow"><b>LAJU!</b><small>${v.players.length} of ${MAX_PLAYERS} players</small></div><button class="ib" data-act="mute" aria-label="Sound">${ico(sfx.muted ? 'mute' : 'sound')}</button><button class="ib" data-act="menu" aria-label="Menu">${ico('menu')}</button>`);
   fill('try', host ? '' : `<section class="you"><div class="mybz" data-try style="--c:${avColor(App.profile.emoji)}">${buzzerHTML('small')}</div><div class="grow"><b class="lab">You're in. Warm up your thumb.</b><div class="row wrap"><button class="btn sm" data-act="nextTone">${ico('sound')}${toneName(App.profile.tone)}</button><button class="btn sm" data-act="recSheet">${ico('mic')}Record</button></div></div></section>`);
   const who = (p) => `<div class="who ${p.online ? '' : 'off'} ${App.held === p.id ? 'held' : ''}" ${host && s.teams ? `data-act="hold" data-id="${esc(p.id)}"` : ''}>${avHTML(p.id)}<b>${esc(nameOf(p.id))}${s.teams && v.teams?.[p.team]?.lead === p.id ? '<small>Leader</small>' : ''}</b>${host ? `<button class="x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${ico('cross')}</button>` : ''}</div>`;
   fill('people', `<div class="hostline">${avHTML(v.host.id)}<span><b>${host ? 'You are' : esc(v.host.name) + ' is'} the host</b><small>${host ? 'You read the questions and judge the answers.' : 'Reads the questions and judges the answers.'}</small></span>${host ? (v.players.length ? `<button class="btn sm" data-act="hostSheet">${ico('swap')}Change</button>` : '') : `<button class="btn sm" data-act="wantHost">I'll host</button>`}</div>${s.teams
@@ -650,7 +650,7 @@ function rBuzzer(v) {
     other: () => `<div class="face">${avHTML(c.by, 'xl')}</div><h1>${esc(nameOf(c.by))}</h1><p>${c.runner === App.me ? `You were ${c.gap} ms too slow.` : c.tikam ? `is playing a TIKAM for ${fmt(c.bet)}` : 'was first. Hope for a mistake.'}</p>`,
     out: () => `<h1>${c.only ? 'Decider' : 'Locked out'}</h1><p>${c.only ? `Only ${c.only.map(sideName).map(esc).join(' and ')} can press.` : 'You had your try on this one.'}</p>${q}`,
   }[st]());
-  fill('bzt', { wait: 'Wait', go: 'PICIT!', pressed: 'OK', me: c?.late ? '<em class="late">Time!</em>' : '<em id="count"></em>', team: '', other: '', out: '' }[st]);
+  fill('bzt', { wait: 'Wait', go: 'LAJU!', pressed: 'OK', me: c?.late ? '<em class="late">Time!</em>' : '<em id="count"></em>', team: '', other: '', out: '' }[st]);
   fill('scores', scoresHTML(v, { on: c?.by && v.phase === 'answer' ? [v.sides.find((s) => s.members.includes(c.by))?.id] : [] }));
 }
 function pressBuzzer(e) {
@@ -770,8 +770,8 @@ function rFinal(v) {
 // ---------- the end ----------
 function rOver(v) {
   const r = v.result, rank = [...v.sides].sort((a, b) => r.win.includes(b.id) - r.win.includes(a.id) || b.score - a.score);
-  mount('over', shell('card over'), 'good');
-  fill('bar', barHTML(v, 'PICIT!', 'final scores'));
+  mount('over', shell('card over'), 'go');
+  fill('bar', barHTML(v, 'LAJU!', 'final scores'));
   const w = r.win, one = w.length === 1;
   fill('mid', `<div class="face">${w.slice(0, 4).map((id) => sideAv(id, 'xl')).join('')}</div><h1 class="huge">${one ? `${esc(sideName(w[0]))} ${w[0] === v.mySide && !isTeam() ? 'win' : 'wins'}!` : 'It\'s a tie!'}</h1>${r.decider ? '<p>Settled by a decider.</p>' : ''}
     <ul class="log rank">${rank.map((s) => `<li class="${r.win.includes(s.id) ? 'ok' : ''}"><strong>${r.win.includes(s.id) ? 1 : rank.findIndex((x) => x.score === s.score && !r.win.includes(x.id)) + 1}</strong>${sideAv(s.id)}<b>${esc(sideName(s.id))}${isTeam() ? `<small>${s.members.map(nameOf).map(esc).join(', ')}</small>` : ''}</b><em>${fmt(s.score)}</em></li>`).join('')}</ul>
@@ -948,7 +948,7 @@ document.addEventListener('click', async (e) => {
     case 'menu': menuSheet(); break;
     case 'share': {
       const link = inviteLink();
-      if (navigator.share) { try { await navigator.share({ title: 'PICIT!', text: `Join my PICIT! room, code ${App.code}`, url: link }); } catch (_) {} } else navigator.clipboard?.writeText(link).then(() => toast('Invite link copied.'), () => toast(link));
+      if (navigator.share) { try { await navigator.share({ title: 'LAJU!', text: `Join my LAJU! room, code ${App.code}`, url: link }); } catch (_) {} } else navigator.clipboard?.writeText(link).then(() => toast('Invite link copied.'), () => toast(link));
       break;
     }
     case 'copy': navigator.clipboard?.writeText(inviteLink()).then(() => toast('Invite link copied.'), () => toast(inviteLink())); break;

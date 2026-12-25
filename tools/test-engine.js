@@ -94,6 +94,17 @@ test('teams share a score and a lockout', () => {
   buzz(g, 'p0', 500, 500); g.tick(900); act(g, 'h', 'judge', { ok: false }, 1000);
   assert.ok(!g.mayBuzz('p2')); assert.ok(g.mayBuzz('p1')); assert.ok(g.sc('t0') < 0);
 });
+test('the team leader names the team, the colour stays, nobody else can', () => {
+  const g = room(5, { teams: 2 }), nm = (pid, team, name) => act(g, pid, 'teamName', { team, name }).ok, T = () => g.viewFor('p3').teams;
+  assert.deepEqual(T(), [{ name: 'Red', lead: 'p0' }, { name: 'Blue', lead: 'p1' }]);
+  assert.ok(nm('p0', 0, '  Geng \n Mamak  ')); assert.equal(T()[0].name, 'Geng Mamak');
+  assert.ok(!nm('p2', 0, 'X')); assert.ok(!nm('p0', 1, 'X')); assert.ok(!nm('p1', 1, 'geng mamak')); assert.ok(!nm('p1', 1, 'red')); assert.ok(!nm('h', 2, 'X')); assert.ok(!nm('h', 'x', 'X'));
+  assert.ok(nm('h', 1, 'A very long team name')); assert.equal(T()[1].name.length, 14);
+  assert.ok(!act(g, 'p0', 'teamLead', { team: 0, target: 'p1' }).ok); assert.ok(act(g, 'p0', 'teamLead', { team: 0, target: 'p2' }).ok); assert.equal(T()[0].lead, 'p2'); assert.ok(!nm('p0', 0, 'Mine'));
+  act(g, 'p2', 'team', { team: 1 }); assert.equal(T()[0].lead, 'p0'); // the leader left: the next one leads
+  toBoard(g); act(g, 'h', 'pick', plain(g), 0); assert.ok(nm('p0', 0, 'Baru')); assert.ok(act(g, 'h', 'undo').ok); assert.equal(T()[0].name, 'Baru'); // undo keeps names
+  assert.ok(nm('p0', 0, '')); assert.equal(T()[0].name, 'Red');
+});
 test('Agak-agak: closest wins, exact pays double', () => {
   const g = room(3, { mode: 'quick' }); act(g, 'h', 'start'); g.nextRound(0); act(g, 'h', 'go');
   const a = g.s.guess.a; act(g, 'p0', 'guess', { n: a + 5 }); act(g, 'p1', 'guess', { n: a - 5 }); assert.equal(g.viewFor('p0').guess.a, null); act(g, 'p2', 'guess', { n: a + 50 });

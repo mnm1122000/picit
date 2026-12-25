@@ -1,12 +1,12 @@
 // PICIT! — app: networking, clock matching, host loop and screens. Rules live in engine.js, questions in questions.js.
-import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=3';
-import { CATS, GROUPS, catById } from './questions.js?v=3';
-import { NOTES } from './notes.js?v=3';
-import { record, unpack, validClip, REC_MS } from './voice.js?v=3';
-import * as net from './net.js?v=3';
-import { sfx, vibrate, TONES } from './sfx.js?v=3';
-import { openCrop } from './crop.js?v=3';
-import { think } from './bots.js?v=3';
+import { Game, MODES, CLOCKS, ANSWERS, GOALS, TEAMS_N, TEAM_COLOURS, TEAM_NAME_MAX, MAX_PLAYERS, CATS_NEEDED } from './engine.js?v=4';
+import { CATS, GROUPS, catById } from './questions.js?v=4';
+import { NOTES } from './notes.js?v=4';
+import { record, unpack, validClip, REC_MS } from './voice.js?v=4';
+import * as net from './net.js?v=4';
+import { sfx, vibrate, TONES } from './sfx.js?v=4';
+import { openCrop } from './crop.js?v=4';
+import { think } from './bots.js?v=4';
 
 // ======================================================================
 // utils
@@ -27,7 +27,7 @@ const store = {
   del(k) { try { localStorage.removeItem('picit_' + k + SLOT); } catch (_) {} },
 };
 const AV = ['#e4261c', '#1f6fd6', '#0c8a5b', '#8a3ec9', '#e0488a', '#e8730c', '#0b8fa3', '#7a4a21'];
-const TEAMS = [['Red', '#e4261c'], ['Blue', '#1f6fd6'], ['Green', '#0c8a5b'], ['Purple', '#8a3ec9']];
+const TEAMS = ['#e4261c', '#1f6fd6', '#0c8a5b', '#8a3ec9']; // red, blue, green, purple
 const ICO = {
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
@@ -436,6 +436,8 @@ function onFx(e) {
     case 'join': sfx.play('join'); break;
     case 'crown': sfx.play('stamp'); sfx.play('coins', { delay: 0.3 }); toast(e.by === me ? 'You are the host now. The answers are on your screen.' : `${nameOf(e.by)} is the host now.`, 4000); if (e.by === me) vibrate([80, 50, 160]); break;
     case 'wanthost': if (host) { sfx.play('join'); if ($('#modal').classList.contains('on')) toast(`${nameOf(e.by)} would like to host.`, 4000); else ask(`${esc(nameOf(e.by))} would like to host`, 'You swap places: they read and judge, you get their buzzer.', 'Swap', () => act({ type: 'crown', target: e.by }), 'Not now'); } break;
+    case 'teamName': sfx.play('stamp'); toast(`${e.was} is now ${e.name}.`, 3000); break;
+    case 'teamLead': sfx.play('join'); toast(e.by === me ? `You lead ${e.name} now.` : `${nameOf(e.by)} leads ${e.name} now.`, 3000); break;
     case 'shuffled': case 'swap': case 'undo': sfx.play('tear'); break;
     case 'start': closeSheet(); sfx.play('suspense'); break;
     case 'round': sfx.play('stamp'); sfx.play('coins', { delay: 0.3 }); break;
@@ -500,10 +502,13 @@ function render() {
 
 // ---------- shared pieces ----------
 const fmt = (n) => (n < 0 ? '\u2212' : '') + Math.abs(n).toLocaleString('en-US');
-const teamOf = (side) => TEAMS[Number(side[1])];
+// a team keeps its colour; its leader can change the name
+const teamNo = (side) => Number(side[1]);
+const teamName = (t) => App.view.teams?.[t]?.name || TEAM_COLOURS[t];
+const myTeam = () => (isTeam() ? P(App.me)?.team ?? null : null);
 const isTeam = () => !!App.view.settings.teams;
-const sideName = (id) => (isTeam() ? (id === App.view.mySide ? 'Your team' : teamOf(id)[0]) : nameOf(id));
-const sideAv = (id, cls = '') => (isTeam() ? `<i class="av ${cls}" style="background-color:${teamOf(id)[1]}">${teamOf(id)[0][0]}</i>` : avHTML(id, cls));
+const sideName = (id) => (isTeam() ? (id === App.view.mySide && teamName(teamNo(id)) === TEAM_COLOURS[teamNo(id)] ? 'Your team' : teamName(teamNo(id))) : nameOf(id));
+const sideAv = (id, cls = '') => (isTeam() ? `<i class="av ${cls}" style="background-color:${TEAMS[teamNo(id)]}">${esc([...teamName(teamNo(id))][0].toUpperCase())}</i>` : avHTML(id, cls));
 const inSide = (pid, side) => App.view.sides.find((s) => s.id === side)?.members.includes(pid);
 const timerHTML = (v) => (v.total || v.phase === 'open' ? '<div class="timer" id="tm"><i></i><b></b></div>' : '');
 function barHTML(v, title, sub = '') {
@@ -512,7 +517,7 @@ function barHTML(v, title, sub = '') {
 // everyone's score; the host taps one to correct it
 function scoresHTML(v, o = {}) {
   const c = v.clue;
-  return `<div class="scores">${v.sides.map((s) => `<${v.isHost ? 'button data-act="adj"' : 'div'} class="sc ${s.id === v.mySide ? 'mine' : ''} ${c?.out.includes(s.id) ? 'out' : ''} ${(o.on || []).includes(s.id) ? 'on' : ''}" data-side="${esc(s.id)}">${sideAv(s.id)}<b>${fmt(s.score)}</b><small>${esc(sideName(s.id))}</small></${v.isHost ? 'button' : 'div'}>`).join('')}</div>`;
+  return `<div class="scores ${isTeam() ? 'tm' : ''}">${v.sides.map((s) => `<${v.isHost ? 'button data-act="adj"' : 'div'} class="sc ${s.id === v.mySide ? 'mine' : ''} ${c?.out.includes(s.id) ? 'out' : ''} ${(o.on || []).includes(s.id) ? 'on' : ''}" data-side="${esc(s.id)}">${sideAv(s.id)}<b>${fmt(s.score)}</b><small>${esc(sideName(s.id))}</small></${v.isHost ? 'button' : 'div'}>`).join('')}</div>`;
 }
 const hostWait = (v, t = 'Waiting for the host') => `<p class="wait">${t}</p>`;
 const roundName = (v) => ({ board: v.round.mult > 1 ? 'Board 2' : v.round.of > 3 ? 'Board 1' : 'The Board', guess: 'Agak-Agak', final: 'Last Tikam', rapid: 'Siapa Cepat', buzz: 'Just Buzzers' })[v.round.t];
@@ -569,9 +574,9 @@ function rLobby(v) {
       <h2>${host ? 'Choose a game' : 'The game'}</h2><div id="modes" class="modes"></div><section class="sheetp" id="sets"></section></div><footer id="foot"></footer></div>`)) drawQR();
   fill('top', `<div class="grow"><b>PICIT!</b><small>${v.players.length} of ${MAX_PLAYERS} players</small></div><button class="ib" data-act="mute" aria-label="Sound">${ico(sfx.muted ? 'mute' : 'sound')}</button><button class="ib" data-act="menu" aria-label="Menu">${ico('menu')}</button>`);
   fill('try', host ? '' : `<section class="you"><div class="mybz" data-try style="--c:${avColor(App.profile.emoji)}">${buzzerHTML('small')}</div><div class="grow"><b class="lab">You're in. Warm up your thumb.</b><div class="row wrap"><button class="btn sm" data-act="nextTone">${ico('sound')}${toneName(App.profile.tone)}</button><button class="btn sm" data-act="recSheet">${ico('mic')}Record</button></div></div></section>`);
-  const who = (p) => `<div class="who ${p.online ? '' : 'off'} ${App.held === p.id ? 'held' : ''}" ${host && s.teams ? `data-act="hold" data-id="${esc(p.id)}"` : ''}>${avHTML(p.id)}<b>${esc(nameOf(p.id))}</b>${host ? `<button class="x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${ico('cross')}</button>` : ''}</div>`;
+  const who = (p) => `<div class="who ${p.online ? '' : 'off'} ${App.held === p.id ? 'held' : ''}" ${host && s.teams ? `data-act="hold" data-id="${esc(p.id)}"` : ''}>${avHTML(p.id)}<b>${esc(nameOf(p.id))}${s.teams && v.teams?.[p.team]?.lead === p.id ? '<small>Leader</small>' : ''}</b>${host ? `<button class="x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${ico('cross')}</button>` : ''}</div>`;
   fill('people', `<div class="hostline">${avHTML(v.host.id)}<span><b>${host ? 'You are' : esc(v.host.name) + ' is'} the host</b><small>${host ? 'You read the questions and judge the answers.' : 'Reads the questions and judges the answers.'}</small></span>${host ? (v.players.length ? `<button class="btn sm" data-act="hostSheet">${ico('swap')}Change</button>` : '') : `<button class="btn sm" data-act="wantHost">I'll host</button>`}</div>${s.teams
-    ? `<p class="note">${host ? (App.held ? `Now tap where <b>${esc(nameOf(App.held))}</b> should go.` : 'Tap a player, then tap a team to move them.') : 'Tap a team to switch to it.'}</p><div class="teams">${Array.from({ length: s.teams }, (_, i) => `<div class="team" style="--t:${TEAMS[i][1]}" data-act="toTeam" data-t="${i}"><h3>${TEAMS[i][0]}</h3>${v.players.filter((p) => p.team === i).map(who).join('') || '<small>Empty</small>'}</div>`).join('')}</div>${host ? `<button class="btn sm ghost" data-act="shuffleTeams">${ico('shuffle')}Shuffle teams</button>` : ''}`
+    ? `<p class="note">${host ? (App.held ? `Now tap where <b>${esc(nameOf(App.held))}</b> should go.` : 'Tap a player, then tap a team to move them.') : `Tap a team to switch to it.${v.teams?.[myTeam()]?.lead === App.me ? ' You lead your team: tap the pen to name it.' : ''}`}</p><div class="teams">${Array.from({ length: s.teams }, (_, i) => `<div class="team" style="--t:${TEAMS[i]}" data-act="toTeam" data-t="${i}"><div class="th"><h3>${esc(teamName(i))}</h3>${host || v.teams?.[i]?.lead === App.me ? `<button data-act="teamSheet" data-t="${i}" aria-label="Name the ${TEAM_COLOURS[i]} team">${ico('pen')}</button>` : ''}</div>${v.players.filter((p) => p.team === i).map(who).join('') || '<small>Empty</small>'}</div>`).join('')}</div>${host ? `<button class="btn sm ghost" data-act="shuffleTeams">${ico('shuffle')}Shuffle teams</button>` : ''}`
     : `<div class="list">${v.players.map(who).join('') || '<p class="note">Nobody here yet. Let them scan the code.</p>'}</div>`}${DEV && host ? '<button class="btn sm ghost" data-act="addBot">Add bot</button>' : ''}`);
   fill('modes', Object.keys(MODES).map((k) => `<button class="mode ${k === m ? 'on' : ''}" ${host ? `data-act="set" data-k="mode" data-v="${k}"` : 'disabled'}><b>${MODES[k].name}</b><small>${MODE_TXT[k][0]}</small><span>${MODE_TXT[k][1]}</span></button>`).join(''));
   const chips = (k, opts) => `<div class="chips">${opts.map(([val, t]) => `<button class="chip ${s[k] === val ? 'on' : ''}" ${host ? `data-act="set" data-k="${k}" data-v="${val}"` : 'disabled'}>${t}</button>`).join('')}</div>`;
@@ -794,6 +799,7 @@ function rulesSheet(m) {
 function menuSheet() {
   const v = App.view, host = !!v?.isHost, room = App.mode === 'host', live = v && !['lobby', 'over'].includes(v.phase);
   sheet(`<h2>Menu</h2><div class="stack"><button class="btn block" data-act="rules">${ico('book')}Rules</button><button class="btn block" data-act="mute">${ico(sfx.muted ? 'mute' : 'sound')}${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>
+    ${v && myTeam() != null && v.teams?.[myTeam()]?.lead === App.me ? `<button class="btn block" data-act="teamSheet" data-t="${myTeam()}">${ico('pen')}Name your team</button>` : ''}
     <button class="btn block" data-act="cats">${ico('list')}Categories${host ? ' and questions' : ''}</button>
     ${host ? `<button class="btn block" data-act="hostSheet">${ico('swap')}Change the host</button>` : room ? `<button class="btn block" data-act="takeHost">${ico('swap')}Host again myself</button>` : `<button class="btn block" data-act="wantHost">${ico('swap')}Ask to be the host</button>`}
     ${host && live ? '<button class="btn block" data-act="showCode">Let someone in late</button><button class="btn block" data-act="endGame">End the game now</button>' : ''}
@@ -836,6 +842,15 @@ function qSheet(id) {
   sheet(`<h2>${esc(c.name)}</h2><div class="say"><h3>Read this out</h3><p>${esc(n?.say || c.about)}</p>${n ? `<p><b>Example:</b> ${esc(n.eg)}</p>` : ''}</div>
     <h3>Questions and answers</h3><p class="small">Only you can see these. Don't show your screen.</p>
     <ul class="qs">${c.qs.map((q, i) => { const u = bits >> i & 1, b = on.includes(q.id); return `<li class="${u ? 'used' : ''}"><em>${q.lv * 100}</em><span>${b ? '<i>On this board</i>' : u ? '<i>Asked already</i>' : ''}${esc(q.q)}<b>${esc(q.a)}</b></span></li>`; }).join('')}</ul><div class="row stick"><button class="btn primary grow" data-act="${from ? 'close' : 'catBack'}">${from ? 'Back to the board' : 'Back to the list'}</button></div>`);
+}
+// ---------- the team's name: its leader (or the host) writes it ----------
+function teamSheet(t) {
+  const v = App.view, now = teamName(t), own = now !== TEAM_COLOURS[t], l = v.players.filter((p) => p.team === t && p.id !== v.teams?.[t]?.lead);
+  sheet(`<h2>${t === myTeam() ? 'Name your team' : `Name the ${TEAM_COLOURS[t]} team`}</h2><p>The colour stays ${TEAM_COLOURS[t].toLowerCase()}. Everyone sees the name on the scores.</p>
+    <input id="teamIn" class="tn" style="--t:${TEAMS[t]}" data-t="${t}" maxlength="${TEAM_NAME_MAX}" value="${own ? esc(now) : ''}" placeholder="Write it here" autocomplete="off" aria-label="Team name">
+    <button class="btn primary block" data-act="saveTeam">Save</button>${own ? `<button class="btn ghost block" data-act="saveTeam" data-clear="1">Call it ${TEAM_COLOURS[t]} again</button>` : ''}
+    ${l.length ? `<h3>Someone else should lead?</h3><div class="list">${l.map((p) => `<button class="who" data-act="teamLead" data-t="${t}" data-id="${esc(p.id)}">${avHTML(p.id)}<b>${esc(p.name)}</b></button>`).join('')}</div>` : ''}
+    <button class="btn block" data-act="close">Back</button>`);
 }
 // ---------- a new host ----------
 function hostSheet() {
@@ -949,6 +964,9 @@ document.addEventListener('click', async (e) => {
     }
     case 'hold': if (App.held && App.held !== D.id) { act({ type: 'team', target: App.held, team: P(D.id).team }); App.held = null; } else App.held = App.held ? null : D.id; render(); break;
     case 'toTeam': if (v.isHost ? App.held : true) { act({ type: 'team', target: App.held || undefined, team: Number(D.t) }); App.held = null; render(); } break;
+    case 'teamSheet': App.held = null; teamSheet(Number(D.t)); break;
+    case 'saveTeam': { const i = $('#teamIn'); if (!i) break; if (!D.clear && !i.value.trim()) { toast('Write a name first.'); i.focus(); break; } act({ type: 'teamName', team: Number(i.dataset.t), name: D.clear ? '' : i.value }); closeSheet(); break; }
+    case 'teamLead': act({ type: 'teamLead', team: Number(D.t), target: D.id }); closeSheet(); break;
     case 'shuffleTeams': App.held = null; act({ type: 'shuffleTeams' }); break;
     case 'kick': act({ type: 'kick', target: D.id }); break;
     case 'addBot': addBot(); break;
@@ -1004,7 +1022,7 @@ function press(k) {
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeSheet();
-  if (e.target.matches?.('input,textarea')) { if (e.key === 'Enter' && e.target.id === 'codeIn') $('[data-act="doJoin"]')?.click(); return; }
+  if (e.target.matches?.('input,textarea')) { if (e.key === 'Enter' && e.target.id === 'codeIn') $('[data-act="doJoin"]')?.click(); if (e.key === 'Enter' && e.target.id === 'teamIn') $('[data-act="saveTeam"]')?.click(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key === ' ') return;
   if ($('#buzz') && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); pressBuzzer(e); return; }
   if (!$('#typed')) return;

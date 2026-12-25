@@ -1,9 +1,9 @@
 // PICIT! — question bank. The Malaysian categories are in questions-my.js, extra world and fun ones in questions-world.js.
 // See cat.js for the format.
-import { C } from './cat.js?v=3';
-import { MY } from './questions-my.js?v=3';
-import { WORLD } from './questions-world.js?v=3';
-import { SANTAI } from './questions-santai.js?v=3';
+import { C } from './cat.js?v=4';
+import { MY } from './questions-my.js?v=4';
+import { WORLD } from './questions-world.js?v=4';
+import { SANTAI } from './questions-santai.js?v=4';
 
 const BASE = [
 C('makan', 'Makan', 'my', 'Malaysian food', 'Nasi, laksa, kuih and drinks from every state. Never play this one hungry.', `

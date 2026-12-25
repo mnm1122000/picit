@@ -1,7 +1,7 @@
 // PICIT! — rules engine. Pure state machine: no DOM, no network, no clock (the caller passes `now`).
 // Runs on the host phone only. The host reads the questions and judges, so the host is not a player.
 // Players receive viewFor(pid), which never holds an answer (or a question) they may not see yet.
-import { CATS, NUMBERS, FINALS, catById } from './questions.js?v=3';
+import { CATS, NUMBERS, FINALS, catById } from './questions.js?v=4';
 
 export const MAX_PLAYERS = 12;
 export const MODES = {
@@ -15,7 +15,7 @@ const PLAN = {
   quick: [{ t: 'board', rows: [1, 3, 5], mult: 1, tikam: 1 }, { t: 'guess', n: 1 }, { t: 'final' }],
   rapid: [{ t: 'rapid' }], buzz: [{ t: 'buzz' }],
 };
-export const CLOCKS = [10, 15, 30, 0], ANSWERS = [3, 5, 8, 10], GOALS = [5, 10, 15], TEAMS_N = [0, 2, 3, 4];
+export const CLOCKS = [10, 15, 30, 0], ANSWERS = [3, 5, 8, 10], GOALS = [5, 10, 15], TEAMS_N = [0, 2, 3, 4], TEAM_COLOURS = ['Red', 'Blue', 'Green', 'Purple'], TEAM_NAME_MAX = 14;
 export const CATS_NEEDED = { full: 10, quick: 5, rapid: 3, buzz: 0 }; // how many categories one game uses (Siapa Cepat: the fewest you may choose)
 export const OPEN_DELAY = 450;      // buzzers light up this long after the host's tap, so every phone lights at the same moment
 const EARLY_MS = 600;               // pressed before the buzzers opened: yours opens this much later
@@ -52,6 +52,9 @@ export class Game {
     this.s.players.forEach((p) => { (m['t' + p.team] ||= { id: 't' + p.team, members: [] }).members.push(p.id); });
     return Object.values(m).sort((a, b) => (a.id < b.id ? -1 : 1));
   }
+  // The leader names the team: the first one in it, until the leader or the host hands that over.
+  leadOf(t) { const m = this.s.players.filter((p) => p.team === t), id = this.s.leads?.[t]; return (m.find((p) => p.id === id) || m[0])?.id || null; }
+  teamName(t) { return this.s.names?.[t] || TEAM_COLOURS[t]; }
   sc(side) { return this.s.score[side] || 0; }
   add(side, pts) { this.s.score[side] = this.sc(side) + pts; }
   stat(pid) { return (this.s.st[pid] ||= { right: 0, wrong: 0, steal: 0, first: 0, close: null, bet: 0 }); }
@@ -144,6 +147,7 @@ export class Game {
     for (const p of cur.players) if (!old.players.some((q) => q.id === p.id)) old.players.push(p); // someone joined meanwhile
     if (old.endsAt) old.endsAt = Math.max(now + (old.phase === 'answer' ? 8000 : 3000), old.endsAt + shift);
     if (old.clue) { old.clue.try = (cur.clue?.try || 0) + 1000; if (old.phase === 'open') { old.clue.buzz = {}; old.clue.settleAt = 0; old.clue.openAt = now + OPEN_DELAY; } }
+    old.names = cur.names; old.leads = cur.leads;
     old.used = cur.used; old.no = Math.max(old.no, cur.no);
     this.s = old;
     this.emit('undo');
@@ -160,6 +164,21 @@ export class Game {
       if (!lobby) return no('Teams are locked during a game.');
       if (!who || !Number.isInteger(a.team) || a.team < 0 || a.team >= s.settings.teams) return no('That team does not exist.');
       who.team = a.team; return ok;
+    }
+    if (a.type === 'teamName' || a.type === 'teamLead') { // allowed at any time, it changes no points
+      const t = a.team;
+      if (!Number.isInteger(t) || t < 0 || t >= s.settings.teams) return no('That team does not exist.');
+      if (!host && this.leadOf(t) !== pid) return no('Only the team leader can do that.');
+      if (a.type === 'teamLead') {
+        if (this.p(a.target)?.team !== t) return no('That player is not in this team.');
+        (s.leads ||= {})[t] = a.target; this.emit('teamLead', { by: a.target, name: this.teamName(t) }); return ok;
+      }
+      const was = this.teamName(t), name = [...String(a.name ?? '').replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, TEAM_NAME_MAX).join('').trim();
+      const taken = TEAM_COLOURS.slice(0, s.settings.teams).some((c, i) => i !== t && [c, this.teamName(i)].some((x) => x.toLowerCase() === name.toLowerCase()));
+      if (name && taken) return no('Another team has that name.');
+      (s.names ||= {})[t] = name === TEAM_COLOURS[t] ? '' : name; // empty: back to the colour
+      if (this.teamName(t) !== was) this.emit('teamName', { by: pid, was, name: this.teamName(t) });
+      return ok;
     }
     if (a.type === 'leave') { if (host && pid !== s.owner) this.crown(s.owner, now, true); if (lobby && pid !== s.host.id) s.players = s.players.filter((p) => p.id !== pid); return ok; }
     if (a.type === 'pick') return this.pick(pid, host, a, now);
@@ -184,6 +203,7 @@ export class Game {
     s.players[s.players.indexOf(p)] = { id: old.id, name: old.name, emoji: old.emoji, tone: old.tone || 0, bot: false, team: p.team };
     s.host = { id: p.id, name: p.name, emoji: p.emoji, tone: p.tone };
     if (s.picker === id) s.picker = old.id;
+    if (s.leads?.[p.team] === id) s.leads[p.team] = old.id;
     this.hist = []; // older steps belong to the old host
     this.emit('crown', { by: id, old: old.id });
     if (force && s.only) this.finish(now, true);
@@ -397,6 +417,7 @@ export class Game {
       players: s.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, tone: p.tone, team: p.team, bot: p.bot })),
       settings: { ...set, customN: custom.length, customNames: custom.map((c) => c.name) }, owner: s.owner, sides: this.sides().map((x) => ({ ...x, score: this.sc(x.id) })), picker: s.picker || null,
     };
+    if (set.teams) v.teams = Array.from({ length: set.teams }, (_, i) => ({ name: this.teamName(i), lead: this.leadOf(i) }));
     if (host) { v.blocker = this.blocker(); v.undo = this.hist.length; }
     if (host && ['lobby', 'intro', 'board'].includes(s.phase)) { v.custom = custom; v.asked = this.asked(); }
     if (s.phase === 'lobby') return v;
